@@ -70,7 +70,7 @@ class BookSourceCheckRepository(
                 if (error is NoStackTraceException && error.localizedMessage == "书源校验超时") {
                     checked.addGroupSafe(GROUP_TIMEOUT)
                 } else {
-                    checkFailureGroup(error)?.let(checked::addGroupSafe)
+                    checkFailureGroup(error)?.let { checked.addGroupSafe(it) }
                 }
                 checked.respondTime = System.currentTimeMillis() - startedAt
             }
