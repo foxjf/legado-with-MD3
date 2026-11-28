@@ -26,6 +26,7 @@ import io.legado.app.help.config.AppConfigStore
 import io.legado.app.help.config.compatDsBoolean
 import io.legado.app.help.config.compatDsFloat
 import io.legado.app.help.config.compatDsInt
+import io.legado.app.help.config.compatDsLong
 import io.legado.app.help.config.compatDsString
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -534,6 +535,9 @@ internal fun Preferences.toOtherSettings(): OtherSettings {
         updateEndpoint = compatDsString(PreferKey.updateEndpoint) ?: "auto",
         autoCheckUpdateOnStart = compatDsBoolean(PreferKey.autoCheckUpdateOnStart) ?: true,
         webServiceAutoStart = compatDsBoolean(PreferKey.webServiceAutoStart) ?: false,
+        autoBookSourceCheck = compatDsBoolean(PreferKey.autoBookSourceCheck) ?: false,
+        autoBookSourceFolderUri = compatDsString(PreferKey.autoBookSourceFolderUri),
+        lastAutoBookSourceCheckAt = compatDsLong(PreferKey.lastAutoBookSourceCheckAt) ?: 0L,
         autoRefresh = compatDsBoolean(PreferKey.autoRefresh) ?: false,
         defaultToRead = compatDsBoolean(PreferKey.defaultToRead) ?: false,
         notificationsPost = compatDsBoolean(PreferKey.notificationsPost) ?: true,
@@ -565,6 +569,9 @@ internal fun OtherSettings.toPrefMap(): Map<String, Any?> = mapOf(
     PreferKey.updateEndpoint to updateEndpoint,
     PreferKey.autoCheckUpdateOnStart to autoCheckUpdateOnStart,
     PreferKey.webServiceAutoStart to webServiceAutoStart,
+    PreferKey.autoBookSourceCheck to autoBookSourceCheck,
+    PreferKey.autoBookSourceFolderUri to autoBookSourceFolderUri,
+    PreferKey.lastAutoBookSourceCheckAt to lastAutoBookSourceCheckAt,
     PreferKey.autoRefresh to autoRefresh,
     PreferKey.defaultToRead to defaultToRead,
     PreferKey.notificationsPost to notificationsPost,

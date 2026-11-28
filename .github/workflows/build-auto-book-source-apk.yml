@@ -1,0 +1,33 @@
+name: Build Auto Book Source APK
+on:
+  push:
+    branches: [feature/auto-book-source-check]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: ./.github/actions/prepare-ui-forks
+      - name: Build Core Debug APK
+        run: |
+          sed -i '/maven.aliyun.com/d' settings.gradle
+          bash scripts/run-gradle-with-retry.sh ./gradlew :app:assembleAppCoreDebug -PenableAbiSplits=false --no-daemon --no-configuration-cache
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 阅读-MD3-自动书源校验-core-debug
+          path: app/build/outputs/apk/appCore/debug/*.apk
+          if-no-files-found: error

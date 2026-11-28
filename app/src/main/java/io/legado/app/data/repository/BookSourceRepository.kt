@@ -1,9 +1,11 @@
 package io.legado.app.data.repository
 
+import io.legado.app.data.appDb
 import io.legado.app.data.dao.BookSourceDao
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.help.source.SourceHelp
+import io.legado.app.utils.GSON
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -220,6 +222,29 @@ class BookSourceRepository(private val bookSourceDao: BookSourceDao) {
 
     suspend fun delete(source: BookSource) = withContext(Dispatchers.IO) {
         bookSourceDao.delete(source)
+    }
+
+    internal suspend fun installValidatedSources(
+        sources: List<BookSource>,
+        expected: Map<String, String?>,
+    ) = withContext(Dispatchers.IO) {
+        appDb.runInTransaction {
+            val merged = sources.map { candidate ->
+                val old = bookSourceDao.getBookSource(candidate.bookSourceUrl)
+                check(old?.let { GSON.toJson(it) } == expected.getValue(candidate.bookSourceUrl)) {
+                    "书源在校验期间被修改，未覆盖"
+                }
+                candidate.copy(
+                    customOrder = old?.customOrder ?: candidate.customOrder,
+                    enabled = old?.enabled ?: candidate.enabled,
+                    enabledExplore = old?.enabledExplore ?: candidate.enabledExplore,
+                    bookSourceGroup = if (old != null) old.bookSourceGroup else candidate.bookSourceGroup,
+                    weight = old?.weight ?: candidate.weight,
+                    lastUpdateTime = System.currentTimeMillis(),
+                )
+            }
+            bookSourceDao.insert(*merged.toTypedArray())
+        }
     }
 
     suspend fun insert(source: BookSource) = withContext(Dispatchers.IO) {

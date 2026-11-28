@@ -2146,6 +2146,12 @@
     <string name="bottom_bar_opacity">Bottom Bar Opacity</string>
     <string name="bottom_bar_opacity_summary">%d</string>
     <string name="web_service_auto_start">Start Web Service When App Opens</string>
+    <string name="auto_book_source_check">Automatically Check Book Sources</string>
+    <string name="auto_book_source_check_summary">While Web Service is running, check enabled sources every 24 hours and validate JSON from the authorized folder. Only add files you trust.</string>
+    <string name="auto_book_source_folder">Automatic source validation folder</string>
+    <string name="auto_book_source_folder_selected">Folder authorized. Tap to change it.</string>
+    <string name="auto_book_source_folder_hint">Select Books/书源/自动校验</string>
+    <string name="auto_book_source_folder_permission">Persistent read and write access to this folder is required.</string>
     <string name="read_aloud_preload">Read-Aloud Preload Count</string>
     <string name="read_aloud_preload_summary">%d</string>
     <string name="audio_cache_clean_time">Audio Cache Retention Time (minutes)</string>

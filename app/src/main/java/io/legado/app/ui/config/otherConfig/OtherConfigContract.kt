@@ -12,6 +12,8 @@ data class OtherConfigUiState(
     val updateEndpoint: String = "auto",
     val autoCheckUpdateOnStart: Boolean = true,
     val webServiceAutoStart: Boolean = false,
+    val autoBookSourceCheck: Boolean = false,
+    val autoBookSourceFolderUri: String? = null,
     val autoRefresh: Boolean = false,
     val defaultToRead: Boolean = false,
 
@@ -84,6 +86,9 @@ sealed interface OtherConfigIntent {
     data class UpdateEndpointChanged(val value: String) : OtherConfigIntent
     data class AutoCheckUpdateOnStartChanged(val value: Boolean) : OtherConfigIntent
     data class WebServiceAutoStartChanged(val value: Boolean) : OtherConfigIntent
+    data class AutoBookSourceCheckChanged(val value: Boolean) : OtherConfigIntent
+    data class AutoBookSourceFolderChanged(val value: String) : OtherConfigIntent
+    data object PickAutoBookSourceFolder : OtherConfigIntent
     data class AutoRefreshChanged(val value: Boolean) : OtherConfigIntent
     data class DefaultToReadChanged(val value: Boolean) : OtherConfigIntent
 
@@ -125,6 +130,7 @@ sealed interface OtherConfigIntent {
 sealed interface OtherConfigEffect {
 
     data object OpenSystemDirectory : OtherConfigEffect
+    data object OpenAutoBookSourceFolder : OtherConfigEffect
     data object RestartWebService : OtherConfigEffect
     data object RestartApp : OtherConfigEffect
 }

@@ -26,7 +26,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.mozilla.javascript.WrappedException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -41,8 +44,45 @@ class BookSourceCheckRepository(
     private val _state = MutableStateFlow(BookSourceCheckState())
     override val state = _state.asStateFlow()
 
+    private val validationMutex = Mutex()
+
+    internal suspend fun checkCandidate(source: BookSource): CandidateBookSourceCheck =
+        validationMutex.withLock {
+            require(!source.searchUrl.isNullOrBlank() || !source.exploreUrl.isNullOrBlank()) {
+                "没有可校验的搜索或发现入口"
+            }
+            val settings = settingsGateway.currentSettings.normalized().copy(
+                checkSearch = !source.searchUrl.isNullOrBlank(),
+                checkDiscovery = !source.exploreUrl.isNullOrBlank(),
+                checkInfo = true, checkCategory = true, checkContent = true,
+                quickMode = false, writeSourceComment = false,
+            )
+            val checked = source.copy()
+            val startedAt = System.currentTimeMillis()
+            val result = withTimeoutOrNull(settings.timeoutMillis) {
+                runCatching { checkSource(checked, "我的", settings) }
+            } ?: Result.failure(NoStackTraceException("书源校验超时"))
+            val error = result.exceptionOrNull()
+            if (error == null) {
+                checked.removeGroupSafe(GROUP_TIMEOUT)
+                checked.respondTime = System.currentTimeMillis() - startedAt
+            } else {
+                if (error is NoStackTraceException && error.localizedMessage == "书源校验超时") {
+                    checked.addGroupSafe(GROUP_TIMEOUT)
+                } else {
+                    checkFailureGroup(error)?.let(checked::addGroupSafe)
+                }
+                checked.respondTime = System.currentTimeMillis() - startedAt
+            }
+            CandidateBookSourceCheck(checked, error == null, error?.localizedMessage)
+        }
+
     override suspend fun check(sourceIds: Set<String>, keyword: String) {
-        if (sourceIds.isEmpty() || _state.value.isRunning) return
+        if (sourceIds.isEmpty()) return
+        validationMutex.withLock { checkStored(sourceIds, keyword) }
+    }
+
+    private suspend fun checkStored(sourceIds: Set<String>, keyword: String) {
         val settings = settingsGateway.currentSettings
         _state.value = BookSourceCheckState(
             isRunning = true,
@@ -380,6 +420,8 @@ internal fun bookFailureGroup(type: String, error: Throwable): String? = when (e
     is TocEmptyException -> "${type}目录失效"
     else -> null
 }
+
+internal data class CandidateBookSourceCheck(val source: BookSource, val passed: Boolean, val detail: String?)
 
 private fun Throwable?.displayMessage(): String? =
     this?.localizedMessage?.takeIf { it.isNotBlank() }

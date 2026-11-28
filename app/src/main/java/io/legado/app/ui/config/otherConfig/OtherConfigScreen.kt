@@ -100,6 +100,22 @@ fun OtherConfigScreen(
                         onCheckedChange = { onIntent(OtherConfigIntent.WebServiceAutoStartChanged(it)) }
                     )
                 }
+
+                SearchableSetting("other.auto_book_source_check") {
+                    SwitchSettingItem(
+                        title = stringResource(R.string.auto_book_source_check),
+                        description = stringResource(R.string.auto_book_source_check_summary),
+                        checked = state.autoBookSourceCheck,
+                        onCheckedChange = { onIntent(OtherConfigIntent.AutoBookSourceCheckChanged(it)) }
+                    )
+                }
+                ClickableSettingItem(
+                    title = stringResource(R.string.auto_book_source_folder),
+                    description = state.autoBookSourceFolderUri?.let {
+                        stringResource(R.string.auto_book_source_folder_selected)
+                    } ?: stringResource(R.string.auto_book_source_folder_hint),
+                    onClick = { onIntent(OtherConfigIntent.PickAutoBookSourceFolder) },
+                )
             }
 
             SplicedColumnGroup(title = stringResource(R.string.main_activity)) {

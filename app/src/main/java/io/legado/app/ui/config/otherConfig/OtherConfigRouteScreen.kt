@@ -52,10 +52,27 @@ fun OtherConfigRouteScreen(
         }
     }
 
+    val selectSourceFolder = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            uri.takePersistablePermissionSafely(context)
+            val authorized = context.contentResolver.persistedUriPermissions.any {
+                it.uri == uri && it.isReadPermission && it.isWritePermission
+            }
+            if (authorized) {
+                viewModel.onIntent(OtherConfigIntent.AutoBookSourceFolderChanged(uri.toString()))
+            } else {
+                Toast.makeText(context, R.string.auto_book_source_folder_permission, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     LaunchedEffect(viewModel, context) {
         viewModel.effects.collectLatest { effect ->
             when (effect) {
                 OtherConfigEffect.OpenSystemDirectory -> selectDocTree.launch(null)
+                OtherConfigEffect.OpenAutoBookSourceFolder -> selectSourceFolder.launch(null)
                 OtherConfigEffect.RestartWebService -> {
                     if (WebService.isRun) {
                         WebService.stop(context)

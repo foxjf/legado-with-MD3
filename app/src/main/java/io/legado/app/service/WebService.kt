@@ -18,6 +18,8 @@ import io.legado.app.constant.EventBus
 import io.legado.app.constant.IntentAction
 import io.legado.app.constant.NotificationId
 import io.legado.app.constant.PreferKey
+import io.legado.app.data.repository.BookSourceRepository
+import io.legado.app.data.repository.BookSourceCheckRepository
 import io.legado.app.domain.gateway.OtherSettingsGateway
 import io.legado.app.receiver.NetworkChangedListener
 import io.legado.app.utils.NetworkUtils
@@ -33,6 +35,8 @@ import io.legado.app.utils.startService
 import io.legado.app.utils.stopService
 import io.legado.app.utils.toastOnUi
 import io.legado.app.web.KtorServer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import splitties.init.appCtx
@@ -42,6 +46,9 @@ import splitties.systemservices.wifiManager
 class WebService : BaseService() {
 
     private val otherSettingsGateway by inject<OtherSettingsGateway>()
+    private val bookSourceRepository by inject<BookSourceRepository>()
+    private val bookSourceCheckRepository by inject<BookSourceCheckRepository>()
+    private var autoValidationJob: Job? = null
 
     companion object {
         var isRun = false
@@ -166,6 +173,7 @@ class WebService : BaseService() {
             wakeLock.release()
             wifiLock?.release()
         }
+        autoValidationJob?.cancel()
         networkChangedListener.unRegister()
         isRun = false
         ktorServer?.stop()
@@ -196,6 +204,14 @@ class WebService : BaseService() {
                 postEvent(EventBus.WEB_SERVICE, hostAddress)
                 FlowEventBus.post(EventBus.WEB_SERVICE, hostAddress)
                 startForegroundNotification()
+                if (!foregroundStartRejected && autoValidationJob?.isActive != true) {
+                    autoValidationJob = lifecycleScope.launch(Dispatchers.IO) {
+                        AutoBookSourceValidator(
+                            applicationContext, bookSourceRepository,
+                            bookSourceCheckRepository, otherSettingsGateway,
+                        ).run()
+                    }
+                }
             } catch (e: Exception) {
                 ktorServer?.stop()
                 ktorServer = null

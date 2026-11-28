@@ -140,7 +140,7 @@ object SourceHelp {
         }
     }
 
-    private fun is18Plus(url: String?): Boolean {
+    internal fun is18Plus(url: String?): Boolean {
         if (list18Plus.isEmpty()) {
             return false
         }

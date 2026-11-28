@@ -90,6 +90,12 @@ class OtherConfigViewModel(
                 updateOtherSetting { it.copy(autoCheckUpdateOnStart = intent.value) }
             is OtherConfigIntent.WebServiceAutoStartChanged ->
                 updateOtherSetting { it.copy(webServiceAutoStart = intent.value) }
+            is OtherConfigIntent.AutoBookSourceCheckChanged ->
+                updateOtherSetting { it.copy(autoBookSourceCheck = intent.value) }
+            is OtherConfigIntent.AutoBookSourceFolderChanged ->
+                updateOtherSetting { it.copy(autoBookSourceFolderUri = intent.value) }
+            OtherConfigIntent.PickAutoBookSourceFolder ->
+                _effects.tryEmit(OtherConfigEffect.OpenAutoBookSourceFolder)
             is OtherConfigIntent.AutoRefreshChanged ->
                 updateOtherSetting { it.copy(autoRefresh = intent.value) }
             is OtherConfigIntent.DefaultToReadChanged ->
@@ -347,6 +353,8 @@ private fun OtherSettings.toUiState(current: OtherConfigUiState): OtherConfigUiS
         updateEndpoint = updateEndpoint,
         autoCheckUpdateOnStart = autoCheckUpdateOnStart,
         webServiceAutoStart = webServiceAutoStart,
+        autoBookSourceCheck = autoBookSourceCheck,
+        autoBookSourceFolderUri = autoBookSourceFolderUri,
         autoRefresh = autoRefresh,
         defaultToRead = defaultToRead,
 
